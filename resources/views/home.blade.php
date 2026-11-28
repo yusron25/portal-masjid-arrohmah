@@ -415,68 +415,74 @@
                 sedekah Anda sangat berarti.</p>
         </div>
 
-        <div class="grid gap-6 md:grid-cols-2">
-            {{-- Bank Transfer Card --}}
-            <div class="rounded-2xl bg-white p-8 shadow-[0_4px_24px_rgba(0,0,0,0.06)] card-hover">
-                <div class="flex items-center gap-3 mb-6">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50">
-                        <svg class="h-6 w-6 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-                        </svg>
-                    </div>
-                    <div>
-                        <h3 class="text-lg font-bold text-ink">Transfer Bank</h3>
-                        <p class="text-xs text-ink/50">Bank Jabar Banten Syariah</p>
-                    </div>
-                </div>
-                <div class="rounded-xl bg-gradient-to-br from-teal-50 to-teal-100/50 p-5">
-                    <p class="text-xs font-medium text-ink/50 uppercase tracking-widest">Nomor Rekening</p>
-                    <div class="mt-2 flex items-center justify-between gap-3">
-                        <p class="text-2xl font-extrabold tracking-wider text-ink" id="norek">5300 2018 49173</p>
-                        <button onclick="copyNorek()" id="copy-btn"
-                            class="rounded-lg bg-accent px-4 py-2 text-xs font-bold text-white transition hover:bg-accent-2 active:scale-95">
-                            Salin
-                        </button>
-                    </div>
-                    <p class="mt-3 text-sm font-semibold text-ink/70">a.n. <span class="text-accent">Masjid Ar-Rohmah</span>
-                    </p>
-                </div>
-                <p class="mt-4 text-xs text-ink/40 text-center">Mohon konfirmasi setelah transfer melalui pengurus masjid
-                </p>
-            </div>
+        @php
+            $rekeningInfaq = [
+                [
+                    'bank' => 'Bank Jabar Banten Syariah',
+                    'norek' => '5300201849173',
+                    'norekTampil' => '5300 2018 49173',
+                    'atasNama' => 'Masjid Ar-Rohmah',
+                    'qris' => 'images/qris-donation.jpeg',
+                    'nmid' => 'ID2024347025965',
+                ],
+                [
+                    'bank' => 'Bank Syariah Indonesia (BSI)',
+                    'norek' => '7376823134',
+                    'norekTampil' => '7376 823 134',
+                    'atasNama' => 'DKM Masjid Ar-Rohmah',
+                    'qris' => 'images/qris-dkm-bsi.jpg',
+                    'nmid' => 'ID1026621927015',
+                ],
+            ];
+        @endphp
 
-            {{-- QRIS Card --}}
-            <div class="rounded-2xl bg-white p-8 shadow-[0_4px_24px_rgba(0,0,0,0.06)] card-hover">
-                <div class="flex items-center gap-3 mb-6">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50">
-                        <svg class="h-6 w-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h6a2 2 0 012 2v1m4-1h2a2 2 0 012 2v6a2 2 0 01-2 2h-2m-4 0V9a2 2 0 012-2h2" />
-                        </svg>
+        <div class="grid gap-6 md:grid-cols-2">
+            @foreach ($rekeningInfaq as $rekening)
+                <div class="flex flex-col rounded-2xl bg-white p-6 sm:p-8 shadow-[0_4px_24px_rgba(0,0,0,0.06)] card-hover">
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-teal-50">
+                            <svg class="h-6 w-6 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                    d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-widest text-accent">Rekening {{ $loop->iteration }}</p>
+                            <h3 class="text-lg font-bold text-ink">{{ $rekening['bank'] }}</h3>
+                        </div>
                     </div>
-                    <div>
-                        <h3 class="text-lg font-bold text-ink">Scan QRIS</h3>
-                        <p class="text-xs text-ink/50">Semua aplikasi e-wallet & mobile banking</p>
+
+                    <div class="rounded-xl bg-gradient-to-br from-teal-50 to-teal-100/50 p-4 sm:p-5">
+                        <p class="text-xs font-medium text-ink/50 uppercase tracking-widest">Nomor Rekening</p>
+                        <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
+                            <p class="whitespace-nowrap text-xl sm:text-2xl font-extrabold tracking-wide sm:tracking-wider text-ink">{{ $rekening['norekTampil'] }}</p>
+                            <button type="button" onclick="copyNorek(this, '{{ $rekening['norek'] }}')"
+                                class="shrink-0 rounded-lg bg-accent px-4 py-2 text-xs font-bold text-white transition hover:bg-accent-2 active:scale-95">
+                                Salin
+                            </button>
+                        </div>
+                        <p class="mt-3 text-sm font-semibold text-ink/70">a.n. <span class="text-accent">{{ $rekening['atasNama'] }}</span></p>
+                    </div>
+
+                    <div class="mt-6 flex flex-1 flex-col items-center justify-end">
+                        <p class="mb-3 text-center text-xs font-medium text-ink/50">Atau scan QRIS (semua e-wallet & mobile banking)</p>
+                        <div class="rounded-xl overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.08)] bg-white p-2">
+                            <img src="{{ asset($rekening['qris']) }}" alt="QRIS {{ $rekening['atasNama'] }}"
+                                class="w-56 sm:w-64 h-auto rounded-lg" loading="lazy">
+                        </div>
+                        <p class="mt-3 text-xs text-ink/40 text-center">NMID: {{ $rekening['nmid'] }} • {{ $rekening['atasNama'] }}</p>
                     </div>
                 </div>
-                <div class="flex justify-center">
-                    <div class="rounded-xl overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.08)] bg-white p-2">
-                        <img src="{{ asset('images/qris-donation.jpeg') }}" alt="QRIS Masjid Ar-Rohmah"
-                            class="w-64 h-auto rounded-lg">
-                    </div>
-                </div>
-                <p class="mt-4 text-xs text-ink/40 text-center">NMID: ID2024347025965 • Masjid Ar-Rohmah</p>
-            </div>
+            @endforeach
         </div>
+
+        <p class="mt-6 text-xs text-ink/40 text-center">Mohon konfirmasi setelah transfer melalui pengurus masjid</p>
     </section>
 
     {{-- Copy Norek Script --}}
     <script>
-            function copyNorek() {
-                const norek = '5300201849173';
+            function copyNorek(btn, norek) {
                 navigator.clipboard.writeText(norek).then(() => {
-                    const btn = document.getElementById('copy-btn');
                     btn.textContent = '✓ Tersalin!';
                     btn.classList.add('bg-green-600');
                     setTimeout(() => {
