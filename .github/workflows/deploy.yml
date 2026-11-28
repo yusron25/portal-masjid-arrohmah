@@ -1,0 +1,133 @@
+name: Deploy ke cPanel
+
+# Build vendor/ + asset Vite di GitHub, upload ke public_html via FTPS,
+# lalu jalankan migrate & optimize lewat public/deploy-hook.php.
+# Panduan setup secrets: .github/DEPLOY.md
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Jangan sampai dua deploy menulis ke server bersamaan.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  APP_URL: https://arrohmahtridaya.com
+
+jobs:
+  deploy:
+    name: Build & deploy
+    runs-on: ubuntu-latest
+    # Deploy pertama meng-upload seluruh vendor/ (lama); berikutnya hanya file yang berubah.
+    timeout-minutes: 180
+    environment:
+      name: production
+      url: https://arrohmahtridaya.com
+
+    steps:
+      - name: Cek secrets
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          missing=""
+          for name in FTP_SERVER FTP_USERNAME FTP_PASSWORD DEPLOY_TOKEN; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Secret belum diisi:$missing (lihat .github/DEPLOY.md)"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Server memakai PHP 8.5, tetapi openspout (dependensi Filament) di composer.lock
+      # baru mengizinkan PHP <= 8.4. Isi vendor/ tetap sama, jadi build di 8.4.
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, zip, gd, bcmath, fileinfo, dom, xmlreader, pdo_mysql
+          tools: composer:v2
+          coverage: none
+
+      - name: Lokasi cache Composer
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      # Tidak ada .env di CI; env berikut hanya agar script artisan composer
+      # (package:discover, filament:upgrade) tidak mencoba konek ke database.
+      - name: Composer install (tanpa paket dev)
+        env:
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+        run: |
+          composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+          php artisan --version
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build asset (Vite)
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Siapkan folder release
+        run: |
+          rsync -a --exclude-from=.github/deploy-exclude.txt ./ release/
+          test -f release/public/build/manifest.json
+          test -f release/vendor/autoload.php
+          test -f release/bootstrap/cache/packages.php
+          test -f release/public/deploy-hook.php
+          test ! -e release/.env
+          test ! -e release/.htaccess
+          test ! -e release/storage
+          echo "Jumlah file release: $(find release -type f | wc -l)"
+
+      - name: Upload ke public_html (FTPS)
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./release/
+          server-dir: ${{ vars.FTP_SERVER_DIR || './' }}
+
+      - name: Migrate & optimize di server
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 300 \
+            --user-agent "arrohmah-deploy (GitHub Actions)" \
+            --header "X-Deploy-Token: ${DEPLOY_TOKEN}" \
+            --data "commit=${GITHUB_SHA}" \
+            "${APP_URL}/deploy-hook.php"
+
+      - name: Cek website
+        run: |
+          code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 60 "${APP_URL}/")
+          echo "GET ${APP_URL}/ -> HTTP ${code}"
+          test "${code}" -ge 200 && test "${code}" -lt 400

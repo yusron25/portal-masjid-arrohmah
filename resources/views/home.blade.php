@@ -216,7 +216,7 @@
     </section>
 
     {{-- Stats section --}}
-    <section class="mx-auto -mt-6 w-full max-w-6xl px-6">
+    <section class="mx-auto -mt-6 w-full max-w-6xl px-6 " style="display:none">
         <div class="grid grid-cols-3 gap-2 sm:grid-cols-3">
             @php
                 $stats = [
@@ -239,189 +239,10 @@
         </div>
     </section>
 
-    {{-- Jadwal Solat Section --}}
-    <section id="jadwal-solat" class="mx-auto w-full max-w-6xl px-6 py-16">
-        <div class="text-center mb-10">
-            <p class="text-xs font-bold uppercase tracking-[0.3em] text-accent">Jadwal Harian</p>
-            <h2 class="mt-1 text-2xl font-bold text-ink section-title mx-auto">Jadwal Solat Hari Ini</h2>
-            <p class="mt-4 text-sm text-ink/50" id="prayer-date">Memuat jadwal...</p>
-        </div>
-
-        {{-- Countdown to Next Prayer --}}
-        <div class="mb-8 flex justify-center">
-            <div
-                class="rounded-2xl bg-gradient-to-br from-teal-600 to-teal-700 px-8 py-5 text-center text-white shadow-lg shadow-teal-500/20">
-                <p class="text-xs font-medium text-white/60 uppercase tracking-widest">Solat Berikutnya</p>
-                <p class="mt-1 text-xl font-extrabold" id="next-prayer-name">—</p>
-                <p class="mt-1 text-3xl font-extrabold tracking-tight" id="next-prayer-countdown">--:--:--</p>
-            </div>
-        </div>
-
-        {{-- Prayer Times Grid --}}
-        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6" id="prayer-times-grid">
-            <div class="prayer-card rounded-2xl bg-white p-5 text-center shadow-[0_4px_24px_rgba(0,0,0,0.05)] card-hover"
-                data-prayer="Fajr">
-                <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50">
-                    <span class="text-lg">🌅</span>
-                </div>
-                <p class="text-sm font-bold text-ink">Subuh</p>
-                <p class="mt-1 text-xl font-extrabold text-accent" id="time-fajr">--:--</p>
-            </div>
-            <div class="prayer-card rounded-2xl bg-white p-5 text-center shadow-[0_4px_24px_rgba(0,0,0,0.05)] card-hover"
-                data-prayer="Sunrise">
-                <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50">
-                    <span class="text-lg">☀️</span>
-                </div>
-                <p class="text-sm font-bold text-ink">Syuruq</p>
-                <p class="mt-1 text-xl font-extrabold text-accent" id="time-sunrise">--:--</p>
-            </div>
-            <div class="prayer-card rounded-2xl bg-white p-5 text-center shadow-[0_4px_24px_rgba(0,0,0,0.05)] card-hover"
-                data-prayer="Dhuhr">
-                <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-50">
-                    <span class="text-lg">🌤️</span>
-                </div>
-                <p class="text-sm font-bold text-ink">Dzuhur</p>
-                <p class="mt-1 text-xl font-extrabold text-accent" id="time-dhuhr">--:--</p>
-            </div>
-            <div class="prayer-card rounded-2xl bg-white p-5 text-center shadow-[0_4px_24px_rgba(0,0,0,0.05)] card-hover"
-                data-prayer="Asr">
-                <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50">
-                    <span class="text-lg">🌇</span>
-                </div>
-                <p class="text-sm font-bold text-ink">Ashar</p>
-                <p class="mt-1 text-xl font-extrabold text-accent" id="time-asr">--:--</p>
-            </div>
-            <div class="prayer-card rounded-2xl bg-white p-5 text-center shadow-[0_4px_24px_rgba(0,0,0,0.05)] card-hover"
-                data-prayer="Maghrib">
-                <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50">
-                    <span class="text-lg">🌆</span>
-                </div>
-                <p class="text-sm font-bold text-ink">Maghrib</p>
-                <p class="mt-1 text-xl font-extrabold text-accent" id="time-maghrib">--:--</p>
-            </div>
-            <div class="prayer-card rounded-2xl bg-white p-5 text-center shadow-[0_4px_24px_rgba(0,0,0,0.05)] card-hover"
-                data-prayer="Isha">
-                <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50">
-                    <span class="text-lg">🌙</span>
-                </div>
-                <p class="text-sm font-bold text-ink">Isya</p>
-                <p class="mt-1 text-xl font-extrabold text-accent" id="time-isha">--:--</p>
-            </div>
-        </div>
-
-        <p class="mt-4 text-center text-xs text-ink/40">Data dari Aladhan API • Metode: Kementerian Agama RI • Lokasi:
-            Tambun Selatan, Bekasi</p>
-    </section>
-
-    {{-- Prayer Times Script --}}
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // Tambun Selatan, Bekasi coordinates
-            var lat = -6.2867;
-            var lng = 107.0456;
-            var method = 20; // Kementerian Agama RI method
-
-            var today = new Date();
-            var dd = String(today.getDate()).padStart(2, '0');
-            var mm = String(today.getMonth() + 1).padStart(2, '0');
-            var yyyy = today.getFullYear();
-
-            // Format date for display
-            var options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-            var dateStr = today.toLocaleDateString('id-ID', options).replace('Minggu', 'Ahad');
-            document.getElementById('prayer-date').textContent = dateStr;
-
-            var apiUrl = 'https://api.aladhan.com/v1/timings/' + dd + '-' + mm + '-' + yyyy + '?latitude=' + lat + '&longitude=' + lng + '&method=' + method;
-
-            fetch(apiUrl)
-                .then(function(res) { return res.json(); })
-                .then(function(data) {
-                    var timings = data.data.timings;
-
-                    document.getElementById('time-fajr').textContent = timings.Fajr;
-                    document.getElementById('time-sunrise').textContent = timings.Sunrise;
-                    document.getElementById('time-dhuhr').textContent = timings.Dhuhr;
-                    document.getElementById('time-asr').textContent = timings.Asr;
-                    document.getElementById('time-maghrib').textContent = timings.Maghrib;
-                    document.getElementById('time-isha').textContent = timings.Isha;
-
-                    // Hijri date
-                    var hijri = data.data.date.hijri;
-                    document.getElementById('prayer-date').textContent = dateStr + ' / ' + hijri.day + ' ' + hijri.month.en + ' ' + hijri.year + ' H';
-
-                    // Start countdown
-                    startCountdown(timings);
-                })
-                .catch(function() {
-                    document.getElementById('prayer-date').textContent = 'Gagal memuat jadwal solat. Silakan refresh.';
-                });
-
-            function startCountdown(timings) {
-                var prayerOrder = [
-                    { key: 'Fajr', name: 'Subuh' },
-                    { key: 'Dhuhr', name: 'Dzuhur' },
-                    { key: 'Asr', name: 'Ashar' },
-                    { key: 'Maghrib', name: 'Maghrib' },
-                    { key: 'Isha', name: 'Isya' }
-                ];
-
-                function updateCountdown() {
-                    var now = new Date();
-                    var nextPrayer = null;
-                    var nextTime = null;
-
-                    for (var i = 0; i < prayerOrder.length; i++) {
-                        var prayer = prayerOrder[i];
-                        var parts = timings[prayer.key].split(':');
-                        var h = parseInt(parts[0]);
-                        var m = parseInt(parts[1]);
-                        var prayerTime = new Date(now);
-                        prayerTime.setHours(h, m, 0, 0);
-
-                        if (prayerTime > now) {
-                            nextPrayer = prayer;
-                            nextTime = prayerTime;
-                            break;
-                        }
-                    }
-
-                    if (!nextPrayer) {
-                        // After Isha, next is Fajr tomorrow
-                        var fajrParts = timings['Fajr'].split(':');
-                        var tomorrow = new Date(now);
-                        tomorrow.setDate(tomorrow.getDate() + 1);
-                        tomorrow.setHours(parseInt(fajrParts[0]), parseInt(fajrParts[1]), 0, 0);
-                        nextPrayer = { key: 'Fajr', name: 'Subuh' };
-                        nextTime = tomorrow;
-                    }
-
-                    var diff = nextTime - now;
-                    var hours = Math.floor(diff / 3600000);
-                    var mins = Math.floor((diff % 3600000) / 60000);
-                    var secs = Math.floor((diff % 60000) / 1000);
-
-                    document.getElementById('next-prayer-name').textContent = nextPrayer.name;
-                    document.getElementById('next-prayer-countdown').textContent =
-                        String(hours).padStart(2, '0') + ':' + String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
-
-                    // Highlight active prayer card
-                    var cards = document.querySelectorAll('.prayer-card');
-                    for (var j = 0; j < cards.length; j++) {
-                        cards[j].classList.remove('ring-2', 'ring-accent', 'bg-teal-50');
-                        if (cards[j].dataset.prayer === nextPrayer.key) {
-                            cards[j].classList.add('ring-2', 'ring-accent', 'bg-teal-50');
-                        }
-                    }
-                }
-
-                updateCountdown();
-                setInterval(updateCountdown, 1000);
-            }
-        });
-    </script>
+    
 
     {{-- Jadwal Kajian Section --}}
-    <section class="mx-auto w-full max-w-6xl px-6 pb-16">
+    <section class="mx-auto mt-4 w-full max-w-6xl px-6 pb-16">
         <div class="flex items-end justify-between">
             <div>
                 <p class="text-xs font-bold uppercase tracking-[0.3em] text-accent">Dakwah</p>
@@ -664,6 +485,187 @@
                     }, 2000);
                 });
             }
+    </script>
+    
+    {{-- Jadwal Solat Section --}}
+    <section id="jadwal-solat" class="mx-auto w-full max-w-6xl px-6 py-16">
+        <div class="text-center mb-10">
+            <p class="text-xs font-bold uppercase tracking-[0.3em] text-accent">Jadwal Harian</p>
+            <h2 class="mt-1 text-2xl font-bold text-ink section-title mx-auto">Jadwal Solat Hari Ini</h2>
+            <p class="mt-4 text-sm text-ink/50" id="prayer-date">Memuat jadwal...</p>
+        </div>
+
+        {{-- Countdown to Next Prayer --}}
+        <div class="mb-8 flex justify-center">
+            <div
+                class="rounded-2xl bg-gradient-to-br from-teal-600 to-teal-700 px-8 py-5 text-center text-white shadow-lg shadow-teal-500/20">
+                <p class="text-xs font-medium text-white/60 uppercase tracking-widest">Solat Berikutnya</p>
+                <p class="mt-1 text-xl font-extrabold" id="next-prayer-name">—</p>
+                <p class="mt-1 text-3xl font-extrabold tracking-tight" id="next-prayer-countdown">--:--:--</p>
+            </div>
+        </div>
+
+        {{-- Prayer Times Grid --}}
+        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6" id="prayer-times-grid">
+            <div class="prayer-card rounded-2xl bg-white p-5 text-center shadow-[0_4px_24px_rgba(0,0,0,0.05)] card-hover"
+                data-prayer="Fajr">
+                <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50">
+                    <span class="text-lg">🌅</span>
+                </div>
+                <p class="text-sm font-bold text-ink">Subuh</p>
+                <p class="mt-1 text-xl font-extrabold text-accent" id="time-fajr">--:--</p>
+            </div>
+            <div class="prayer-card rounded-2xl bg-white p-5 text-center shadow-[0_4px_24px_rgba(0,0,0,0.05)] card-hover"
+                data-prayer="Sunrise">
+                <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50">
+                    <span class="text-lg">☀️</span>
+                </div>
+                <p class="text-sm font-bold text-ink">Syuruq</p>
+                <p class="mt-1 text-xl font-extrabold text-accent" id="time-sunrise">--:--</p>
+            </div>
+            <div class="prayer-card rounded-2xl bg-white p-5 text-center shadow-[0_4px_24px_rgba(0,0,0,0.05)] card-hover"
+                data-prayer="Dhuhr">
+                <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-50">
+                    <span class="text-lg">🌤️</span>
+                </div>
+                <p class="text-sm font-bold text-ink">Dzuhur</p>
+                <p class="mt-1 text-xl font-extrabold text-accent" id="time-dhuhr">--:--</p>
+            </div>
+            <div class="prayer-card rounded-2xl bg-white p-5 text-center shadow-[0_4px_24px_rgba(0,0,0,0.05)] card-hover"
+                data-prayer="Asr">
+                <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50">
+                    <span class="text-lg">🌇</span>
+                </div>
+                <p class="text-sm font-bold text-ink">Ashar</p>
+                <p class="mt-1 text-xl font-extrabold text-accent" id="time-asr">--:--</p>
+            </div>
+            <div class="prayer-card rounded-2xl bg-white p-5 text-center shadow-[0_4px_24px_rgba(0,0,0,0.05)] card-hover"
+                data-prayer="Maghrib">
+                <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50">
+                    <span class="text-lg">🌆</span>
+                </div>
+                <p class="text-sm font-bold text-ink">Maghrib</p>
+                <p class="mt-1 text-xl font-extrabold text-accent" id="time-maghrib">--:--</p>
+            </div>
+            <div class="prayer-card rounded-2xl bg-white p-5 text-center shadow-[0_4px_24px_rgba(0,0,0,0.05)] card-hover"
+                data-prayer="Isha">
+                <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50">
+                    <span class="text-lg">🌙</span>
+                </div>
+                <p class="text-sm font-bold text-ink">Isya</p>
+                <p class="mt-1 text-xl font-extrabold text-accent" id="time-isha">--:--</p>
+            </div>
+        </div>
+
+        <p class="mt-4 text-center text-xs text-ink/40">Data dari Aladhan API • Metode: Kementerian Agama RI • Lokasi:
+            Tambun Selatan, Bekasi</p>
+    </section>
+
+    {{-- Prayer Times Script --}}
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Tambun Selatan, Bekasi coordinates
+            var lat = -6.2867;
+            var lng = 107.0456;
+            var method = 20; // Kementerian Agama RI method
+
+            var today = new Date();
+            var dd = String(today.getDate()).padStart(2, '0');
+            var mm = String(today.getMonth() + 1).padStart(2, '0');
+            var yyyy = today.getFullYear();
+
+            // Format date for display
+            var options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            var dateStr = today.toLocaleDateString('id-ID', options).replace('Minggu', 'Ahad');
+            document.getElementById('prayer-date').textContent = dateStr;
+
+            var apiUrl = 'https://api.aladhan.com/v1/timings/' + dd + '-' + mm + '-' + yyyy + '?latitude=' + lat + '&longitude=' + lng + '&method=' + method;
+
+            fetch(apiUrl)
+                .then(function(res) { return res.json(); })
+                .then(function(data) {
+                    var timings = data.data.timings;
+
+                    document.getElementById('time-fajr').textContent = timings.Fajr;
+                    document.getElementById('time-sunrise').textContent = timings.Sunrise;
+                    document.getElementById('time-dhuhr').textContent = timings.Dhuhr;
+                    document.getElementById('time-asr').textContent = timings.Asr;
+                    document.getElementById('time-maghrib').textContent = timings.Maghrib;
+                    document.getElementById('time-isha').textContent = timings.Isha;
+
+                    // Hijri date
+                    var hijri = data.data.date.hijri;
+                    document.getElementById('prayer-date').textContent = dateStr + ' / ' + hijri.day + ' ' + hijri.month.en + ' ' + hijri.year + ' H';
+
+                    // Start countdown
+                    startCountdown(timings);
+                })
+                .catch(function() {
+                    document.getElementById('prayer-date').textContent = 'Gagal memuat jadwal solat. Silakan refresh.';
+                });
+
+            function startCountdown(timings) {
+                var prayerOrder = [
+                    { key: 'Fajr', name: 'Subuh' },
+                    { key: 'Dhuhr', name: 'Dzuhur' },
+                    { key: 'Asr', name: 'Ashar' },
+                    { key: 'Maghrib', name: 'Maghrib' },
+                    { key: 'Isha', name: 'Isya' }
+                ];
+
+                function updateCountdown() {
+                    var now = new Date();
+                    var nextPrayer = null;
+                    var nextTime = null;
+
+                    for (var i = 0; i < prayerOrder.length; i++) {
+                        var prayer = prayerOrder[i];
+                        var parts = timings[prayer.key].split(':');
+                        var h = parseInt(parts[0]);
+                        var m = parseInt(parts[1]);
+                        var prayerTime = new Date(now);
+                        prayerTime.setHours(h, m, 0, 0);
+
+                        if (prayerTime > now) {
+                            nextPrayer = prayer;
+                            nextTime = prayerTime;
+                            break;
+                        }
+                    }
+
+                    if (!nextPrayer) {
+                        // After Isha, next is Fajr tomorrow
+                        var fajrParts = timings['Fajr'].split(':');
+                        var tomorrow = new Date(now);
+                        tomorrow.setDate(tomorrow.getDate() + 1);
+                        tomorrow.setHours(parseInt(fajrParts[0]), parseInt(fajrParts[1]), 0, 0);
+                        nextPrayer = { key: 'Fajr', name: 'Subuh' };
+                        nextTime = tomorrow;
+                    }
+
+                    var diff = nextTime - now;
+                    var hours = Math.floor(diff / 3600000);
+                    var mins = Math.floor((diff % 3600000) / 60000);
+                    var secs = Math.floor((diff % 60000) / 1000);
+
+                    document.getElementById('next-prayer-name').textContent = nextPrayer.name;
+                    document.getElementById('next-prayer-countdown').textContent =
+                        String(hours).padStart(2, '0') + ':' + String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+
+                    // Highlight active prayer card
+                    var cards = document.querySelectorAll('.prayer-card');
+                    for (var j = 0; j < cards.length; j++) {
+                        cards[j].classList.remove('ring-2', 'ring-accent', 'bg-teal-50');
+                        if (cards[j].dataset.prayer === nextPrayer.key) {
+                            cards[j].classList.add('ring-2', 'ring-accent', 'bg-teal-50');
+                        }
+                    }
+                }
+
+                updateCountdown();
+                setInterval(updateCountdown, 1000);
+            }
+        });
     </script>
 
     {{-- Saran & Masukan CTA --}}

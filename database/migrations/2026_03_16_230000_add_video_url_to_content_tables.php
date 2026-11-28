@@ -5,31 +5,41 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
+    /**
+     * Tabel => kolom sesudah mana video_url ditambahkan.
+     *
+     * Dicek dengan hasColumn() karena di server production kolom ini mungkin
+     * sudah ditambahkan manual sebelum migration ini pernah dijalankan.
+     */
+    private array $tables = [
+        'programs' => 'thumbnail',
+        'announcements' => 'content',
+        'kajian_schedules' => 'description',
+    ];
+
     public function up(): void
     {
-        Schema::table('programs', function (Blueprint $table) {
-            $table->string('video_url')->nullable()->after('thumbnail');
-        });
+        foreach ($this->tables as $table => $after) {
+            if (Schema::hasColumn($table, 'video_url')) {
+                continue;
+            }
 
-        Schema::table('announcements', function (Blueprint $table) {
-            $table->string('video_url')->nullable()->after('content');
-        });
-
-        Schema::table('kajian_schedules', function (Blueprint $table) {
-            $table->string('video_url')->nullable()->after('description');
-        });
+            Schema::table($table, function (Blueprint $blueprint) use ($after) {
+                $blueprint->string('video_url')->nullable()->after($after);
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('programs', function (Blueprint $table) {
-            $table->dropColumn('video_url');
-        });
-        Schema::table('announcements', function (Blueprint $table) {
-            $table->dropColumn('video_url');
-        });
-        Schema::table('kajian_schedules', function (Blueprint $table) {
-            $table->dropColumn('video_url');
-        });
+        foreach (array_keys($this->tables) as $table) {
+            if (! Schema::hasColumn($table, 'video_url')) {
+                continue;
+            }
+
+            Schema::table($table, function (Blueprint $blueprint) {
+                $blueprint->dropColumn('video_url');
+            });
+        }
     }
 };

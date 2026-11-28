@@ -1,0 +1,43 @@
+# File/folder yang TIDAK ikut di-upload ke public_html oleh .github/workflows/deploy.yml.
+# Format rsync: "/" di depan berarti relatif ke root repo.
+
+# Folder kerja & tooling lokal
+/release/
+/.git/
+/.github/
+/.agent/
+/.cursor/
+/node_modules/
+/tests/
+
+# Milik server — tidak boleh ditimpa
+/.env
+/.env.*
+/storage/
+/public/storage
+/error_log
+/public/error_log
+
+# .htaccess root berisi handler versi PHP yang diatur cPanel (MultiPHP Manager)
+/.htaccess
+
+# Cache bootstrap dibuat ulang oleh public/deploy-hook.php
+/bootstrap/cache/config.php
+/bootstrap/cache/routes-*.php
+/bootstrap/cache/events.php
+
+# Tidak dibutuhkan di production
+/public/hot
+/public/build.zip
+/public/deploy.php
+/database/*.sqlite*
+/.editorconfig
+/.gitattributes
+/.gitignore
+/README.md
+/boost.json
+/phpunit.xml
+/package.json
+/package-lock.json
+/vite.config.js
+/_download_logo.php
