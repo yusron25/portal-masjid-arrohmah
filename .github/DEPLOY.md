@@ -4,14 +4,19 @@ Setiap push ke `main` (atau klik **Run workflow** di tab Actions), workflow
 [`deploy.yml`](workflows/deploy.yml) akan:
 
 1. `composer install --no-dev` (PHP 8.4) dan `npm run build` di GitHub.
-2. Upload hasilnya ke `public_html` lewat **FTPS** — hanya file yang berubah sejak deploy terakhir.
-3. Memanggil `https://arrohmahtridaya.com/deploy-hook.php`, yang menjalankan
-   `migrate --force`, `optimize:clear`, dan `optimize` di server.
+2. Membungkus hasilnya jadi **satu `release.zip`** (±40 MB) dan meng-upload-nya lewat **FTPS**
+   ke `public_html/storage/app/deploy/` — satu file jauh lebih cepat daripada ribuan file
+   satu per satu.
+3. Memanggil `https://arrohmahtridaya.com/deploy-hook.php`, yang:
+   - mengekstrak `release.zip` ke `public_html` (menimpa file lama),
+   - menghapus file yang sudah dihapus dari repo (dicatat di `storage/app/deploy/manifest.txt`),
+   - menjalankan `migrate --force`, `optimize:clear`, dan `optimize`.
 4. Mengecek halaman depan website tidak error.
 
 Yang **tidak pernah disentuh** di server: `.env`, `storage/` (upload, log, session),
 `.htaccess` root (versi PHP diatur cPanel), dan `public/storage`.
-Daftar lengkap ada di [`deploy-exclude.txt`](deploy-exclude.txt).
+Daftar lengkap ada di [`deploy-exclude.txt`](deploy-exclude.txt); hook juga menolak
+zip yang mencoba menulis ke path tersebut.
 
 ## Setup sekali saja
 
@@ -67,8 +72,11 @@ Jika memakai akun cPanel utama (bukan akun `deploy`), tambahkan juga di tab
 
 Push ke `main`, atau tab **Actions → Deploy ke cPanel → Run workflow**.
 
-Deploy **pertama** meng-upload seluruh `vendor/` (puluhan ribu file), jadi bisa makan
-waktu lama. Deploy berikutnya hanya mengirim file yang berubah.
+Satu deploy biasanya selesai dalam beberapa menit. Setiap deploy mengirim seluruh
+release (satu zip), jadi lamanya kurang lebih sama setiap kali.
+
+File yang dihapus dari repo baru ikut terhapus di server mulai deploy **kedua**,
+karena deploy pertama belum punya `manifest.txt` sebagai pembanding.
 
 ### 6. Setelah deploy pertama hijau: ubah `.env` server ke mode production
 
@@ -97,10 +105,13 @@ Ini berlaku untuk setiap perubahan `.env` ke depannya.
 
 ## Kalau gagal
 
-| Langkah gagal                | Penyebab umum                                                     |
-|------------------------------|-------------------------------------------------------------------|
-| Cek secrets                  | Salah satu secret belum diisi                                      |
-| Upload ke public_html (FTPS) | Username/password FTP salah, atau Directory akun FTP bukan `public_html` |
-| Migrate & optimize — 503     | `DEPLOY_TOKEN` belum ada di `.env` server                          |
-| Migrate & optimize — 403     | Token di GitHub dan di `.env` server tidak sama                    |
-| Migrate & optimize — 500     | Error Laravel; pesan lengkapnya ada di log langkah tersebut        |
+| Langkah gagal                          | Penyebab umum                                                     |
+|----------------------------------------|-------------------------------------------------------------------|
+| Cek secrets                            | Salah satu secret belum diisi                                      |
+| Upload ke server (FTPS)                | Username/password FTP salah                                        |
+| Ekstrak, migrate & optimize — 400      | `release.zip` tidak sampai ke `public_html/storage/app/deploy/`: Directory akun FTP bukan `public_html` (atau isi variable `FTP_SERVER_DIR`) |
+| Ekstrak, migrate & optimize — 403      | Token di GitHub dan di `.env` server tidak sama                    |
+| Ekstrak, migrate & optimize — 409      | Deploy lain masih berjalan; jalankan ulang setelah selesai         |
+| Ekstrak, migrate & optimize — 422      | Isi `release.zip` tidak valid (path terlarang / file inti hilang)  |
+| Ekstrak, migrate & optimize — 503      | `DEPLOY_TOKEN` belum ada di `.env` server                          |
+| Ekstrak, migrate & optimize — 500      | Error ekstrak atau error Laravel; pesan lengkapnya ada di log langkah tersebut |

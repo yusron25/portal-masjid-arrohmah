@@ -1,7 +1,7 @@
 name: Deploy ke cPanel
 
-# Build vendor/ + asset Vite di GitHub, upload ke public_html via FTPS,
-# lalu jalankan migrate & optimize lewat public/deploy-hook.php.
+# Build vendor/ + asset Vite di GitHub, upload sebagai satu release.zip via FTPS,
+# lalu public/deploy-hook.php mengekstraknya dan menjalankan migrate & optimize.
 # Panduan setup secrets: .github/DEPLOY.md
 
 on:
@@ -24,8 +24,7 @@ jobs:
   deploy:
     name: Build & deploy
     runs-on: ubuntu-latest
-    # Deploy pertama meng-upload seluruh vendor/ (lama); berikutnya hanya file yang berubah.
-    timeout-minutes: 180
+    timeout-minutes: 30
     environment:
       name: production
       url: https://arrohmahtridaya.com
@@ -106,21 +105,40 @@ jobs:
           test ! -e release/storage
           echo "Jumlah file release: $(find release -type f | wc -l)"
 
-      - name: Upload ke public_html (FTPS)
-        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          local-dir: ./release/
-          server-dir: ${{ vars.FTP_SERVER_DIR || './' }}
+      # Satu file zip, bukan ribuan file satu per satu: upload FTP per file
+      # terlalu lambat (deploy pertama vendor/ ~15 ribu file tidak selesai dalam 3 jam).
+      - name: Buat release.zip
+        run: |
+          (cd release && zip -q -r -X ../release.zip .)
+          echo "release.zip: $(du -h release.zip | cut -f1), $(unzip -Z1 release.zip | grep -vc '/$') file"
 
-      - name: Migrate & optimize di server
+      - name: Upload ke server (FTPS)
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ vars.FTP_SERVER_DIR }}
+        run: |
+          # Path relatif terhadap folder home akun FTP (akun deploy@ = public_html).
+          dir="${FTP_SERVER_DIR#./}"; dir="${dir%/}"; [ -z "$dir" ] || dir="$dir/"
+          upload() {
+            curl --fail --silent --show-error --ssl-reqd --ftp-create-dirs \
+              --connect-timeout 30 --retry 2 --retry-delay 15 \
+              --user "${FTP_USERNAME}:${FTP_PASSWORD}" \
+              --write-out '  %{size_upload} byte, %{speed_upload} byte/s\n' \
+              --upload-file "$1" "ftp://${FTP_SERVER}/${dir}$2"
+          }
+          echo "-> storage/app/deploy/release.zip"
+          upload release.zip storage/app/deploy/release.zip
+          # Hook ikut di-upload terpisah supaya versi terbarunya yang mengekstrak zip.
+          echo "-> public/deploy-hook.php"
+          upload release/public/deploy-hook.php public/deploy-hook.php
+
+      - name: Ekstrak, migrate & optimize di server
         env:
           DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
         run: |
-          curl --fail-with-body --silent --show-error --max-time 300 \
+          curl --fail-with-body --silent --show-error --max-time 600 \
             --user-agent "arrohmah-deploy (GitHub Actions)" \
             --header "X-Deploy-Token: ${DEPLOY_TOKEN}" \
             --data "commit=${GITHUB_SHA}" \
